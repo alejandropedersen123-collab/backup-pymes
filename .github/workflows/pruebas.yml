@@ -26,5 +26,15 @@ jobs:
           if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $sha) { throw 'SHA-256 incorrecto' }
           Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
           Join-Path $env:RUNNER_TEMP 'kopia-0.23.1-windows-x64' | Out-File $env:GITHUB_PATH -Append
+      - name: Comprobar Defender en el equipo de pruebas
+        shell: pwsh
+        run: |
+          python backup.py diagnostico
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning 'Sin Defender operativo en el agente. Se simulará solo en las pruebas de Kopia.'
+            'SIMULAR_DEFENDER_EN_TESTS=1' | Out-File $env:GITHUB_ENV -Append
+            'Defender no disponible en el agente. Antivirus simulado en test_backup.py.' | Out-File $env:GITHUB_STEP_SUMMARY -Append
+            exit 0
+          }
       - name: Crear, comprobar y restaurar copias con datos ficticios
         run: python -m unittest -v

@@ -1,15 +1,19 @@
 """Pruebas con carpetas temporales. Requieren la CLI real de Kopia."""
 import json
+import os
 import secrets
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import backup
 
 
 class Ensayo(unittest.TestCase):
     def setUp(self):
+        if os.environ.get("SIMULAR_DEFENDER_EN_TESTS") == "1":
+            self.enterContext(patch("backup.analizar"))
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         base = Path(tmp.name)
