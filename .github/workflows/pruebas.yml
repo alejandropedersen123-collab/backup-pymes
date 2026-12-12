@@ -1,0 +1,30 @@
+name: Pruebas en Windows
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  recuperacion:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Descargar y comprobar Kopia 0.23.1
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'kopia.zip'
+          $url = 'https://github.com/kopia/kopia/releases/download/v0.23.1/kopia-0.23.1-windows-x64.zip'
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          $sha = 'f0369d9657dbe47a1b8b6ff4e308c5958a4813b405d4e32ae9d81b3f2b3d8251'
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $sha) { throw 'SHA-256 incorrecto' }
+          Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+          Join-Path $env:RUNNER_TEMP 'kopia-0.23.1-windows-x64' | Out-File $env:GITHUB_PATH -Append
+      - name: Crear, comprobar y restaurar copias con datos ficticios
+        run: python -m unittest -v
